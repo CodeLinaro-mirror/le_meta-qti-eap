@@ -93,6 +93,18 @@ function build-qemuarm64-cv2x-image() {
   cdbitbake telematics-image
 }
 
+function build-qemuarm-cv2x-image() {
+  unset_bb_env
+  export MACHINE=qemuarm-cv2x
+  cdbitbake telematics-image-minimal
+}
+
+function build-qemux86-cv2x-image() {
+  unset_bb_env
+  export MACHINE=qemux86-cv2x
+  cdbitbake telematics-image-minimal
+}
+
 function build-all-eap-images() {
   build-imx6sxsabresd-image
   build-qemuarm64-image
@@ -101,6 +113,8 @@ function build-all-eap-images() {
 function build-all-eap-cv2x-images() {
   build-imx6sxsabresd-cv2x-image
   build-qemuarm64-cv2x-image
+  build-qemuarm-cv2x-image
+  build-qemux86-cv2x-image
 }
 
 # Utility commands
