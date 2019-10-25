@@ -48,6 +48,11 @@ print_usage () {
     echo -e "\t-h: Print help"
 }
 
+if [ $# -eq 0 ]; then
+    print_usage
+    exit
+fi
+
 # Parse arguments
 while getopts ":e:d:u:hD" opt; do
     case $opt in
