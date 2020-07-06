@@ -1,3 +1,5 @@
 do_install_append() {
-	rm ${D}/${sysconfdir}/hosts
+	if [ -f ${D}/${sysconfdir}/hosts ]; then
+		rm ${D}/${sysconfdir}/hosts
+	fi
 }
