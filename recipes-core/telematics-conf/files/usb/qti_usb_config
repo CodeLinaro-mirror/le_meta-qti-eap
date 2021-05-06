@@ -32,6 +32,8 @@
 SCRIPT_NAME=$0
 VID=0x05C6
 PID=0x9FFF
+RAMDUMP_PID=0x900E
+EDL_PID=0x9008
 GADGET_DIR=/sys/kernel/config/usb_gadget
 STRINGS_DIR=strings/0x409
 
@@ -39,8 +41,13 @@ trap "" HUP
 
 print_usage () {
     echo "Usage: $SCRIPT_NAME [options]"
-    echo -e "\t-e: Enable debug interfaces"
-    echo -e "\t-d: Disable debug interfaces"
+    echo -e "\t-e: Enable EAP diag and mdm diag interfaces"
+    echo -e "\t-R: Enable MDM Ramdump bridge (cannot be used with -F, -n, -a, -r, -e)"
+    echo -e "\t-F: Enable MDM EDL bridge (cannot be used with -R, -n, -a, -r, -e)"
+    echo -e "\t-n: Enable MDM NMEA bridge (MDM must be in 9001 USB Composition)"
+    echo -e "\t-a: Enable MDM DUN bridge (MDM must be in 9001 USB Composition)"
+    echo -e "\t-r: Enable MDM RMNET bridge (MDM must be in 9001 USB Composition)"
+    echo -e "\t-d: Disable all interfaces"
     echo -e "\t-u \"<UDC name>\""
     echo -e "\t-h: Print help"
 }
@@ -51,13 +58,23 @@ if [ $# -eq 0 ]; then
 fi
 
 # Parse arguments
-while getopts ":u:edh" opt; do
+while getopts ":u:eRFnardh" opt; do
     case $opt in
-        e ) ENABLE=1
+        e ) DIAG=1
                 ;;
         d ) DISABLE=1
                 ;;
         u ) UDC_NAME=$OPTARG
+                ;;
+        R ) RAMDUMP_BRIDGE=1
+                ;;
+        F ) EDL_BRIDGE=1
+                ;;
+        r ) RMNET_BRIDGE=1
+                ;;
+        n ) NMEA_BRIDGE=1
+                ;;
+        a ) DUN_BRIDGE=1
                 ;;
         h ) print_usage
             exit 1
@@ -79,12 +96,30 @@ get_udc () {
     done
 }
 
-disconnect_all () {
-    # Remove existing functions
+disconnect_all_qti () {
+    # Remove existing diag functions
     rm -rf $GADGET_DIR/g1/configs/c.1/*diag*
     rm -rf $GADGET_DIR/g1/functions/*diag*
+    rm -rf $GADGET_DIR/g1/configs/c.1/mdm_data.*
+    rm -rf $GADGET_DIR/g1/functions/mdm_data.*
 }
 
+disconnect_all () {
+    # Remove existing functions
+    rm -rf $GADGET_DIR/g1/configs/c.1/*
+    rm -rf $GADGET_DIR/g1/functions/*
+}
+
+set_vid_pid () {
+    echo $VID > $GADGET_DIR/g1/idVendor
+    if [ ! -z "$RAMDUMP_BRIDGE" ]; then
+        echo $RAMDUMP_PID > $GADGET_DIR/g1/idProduct
+    elif [ ! -z "$EDL_BRIDGE" ]; then
+        echo $EDL_PID > $GADGET_DIR/g1/idProduct
+    else
+        echo $PID > $GADGET_DIR/g1/idProduct
+fi
+}
 
 if [ -z "$UDC_NAME" ]; then
         get_udc
@@ -93,24 +128,29 @@ fi
 # Setup gadget device
 cd $GADGET_DIR
 if [ ! -d "$GADGET_DIR/g1" ]; then
-    if [ ! -z "$DISCONNECT" ];then
+    if [ ! -z "$DISABLE" ];then
         exit 0
     fi
     mkdir g1
+    set_vid_pid
 else
     # Check if gadget already enabled
     IS_ENABLE=$(cat $GADGET_DIR/g1/UDC)
-    if [ -z "$IS_ENABLE" ]; then
-        echo $VID > $GADGET_DIR/g1/idVendor
-        echo $PID > $GADGET_DIR/g1/idProduct
-    else
+    if [ ! -z "$IS_ENABLE" ]; then
         echo "" > $GADGET_DIR/g1/UDC
     fi
 
+    # Set VID PID
+    set_vid_pid
+
     if [ ! -z "$DISABLE" ]; then
-        disconnect_all
+        disconnect_all_qti
         echo "$UDC_NAME" > $GADGET_DIR/g1/UDC
         exit 0
+    fi
+
+    if [ ! -z "$RAMDUMP_BRIDGE" ] || [ ! -z "$EDL_BRIDGE" ]; then
+        disconnect_all
     fi
 fi
 
@@ -134,20 +174,83 @@ if [ ! -z "$IS_ENABLE" ]; then
     echo "" > UDC
 fi
 
-# Enable EAP debug
-if [ ! -d "$GADGET_DIR/g1/functions/diag.diag" ]; then
-    mkdir functions/diag.diag
-fi
-if [ ! -L "$GADGET_DIR/g1/configs/c.1/diag.diag" ]; then
-    ln -s functions/diag.diag configs/c.1
-fi
-
-# Enable MDM debug
-if [ ! -d "$GADGET_DIR/g1/functions/diag.diag_mdm" ]; then
-    mkdir functions/diag.diag_mdm
-fi
-if [ ! -L "$GADGET_DIR/g1/configs/c.1/diag.diag_mdm" ]; then
-    ln -s functions/diag.diag_mdm configs/c.1
+if [ ! -z "$RAMDUMP_BRIDGE" ]; then
+    # Enable Ramdump bridge
+    if [ ! -d "$GADGET_DIR/g1/functions/mdm_data.ramdump" ]; then
+        mkdir functions/mdm_data.ramdump
+        echo 1 > functions/mdm_data.ramdump/in_ep
+        echo 1 > functions/mdm_data.ramdump/out_ep
+    fi
+    if [ ! -L "$GADGET_DIR/g1/configs/c.1/mdm_data.ramdump" ]; then
+        echo "DIAG" > configs/c.1/strings/0x409/configuration
+        ln -s functions/mdm_data.ramdump configs/c.1
+    fi
+elif [ ! -z "$EDL_BRIDGE" ]; then
+    # Enable EDL bridge
+    if [ ! -d "$GADGET_DIR/g1/functions/mdm_data.edl" ]; then
+        mkdir functions/mdm_data.edl
+        echo 1 > functions/mdm_data.edl/in_ep
+        echo 1 > functions/mdm_data.edl/out_ep
+    fi
+    if [ ! -L "$GADGET_DIR/g1/configs/c.1/mdm_data.edl" ]; then
+        echo "EDL" > configs/c.1/strings/0x409/configuration
+        ln -s functions/mdm_data.edl configs/c.1
+    fi
+else
+    if [ ! -z "$DIAG" ]; then
+        # Enable MDM debug
+        if [ ! -d "$GADGET_DIR/g1/functions/diag.diag_mdm" ]; then
+            mkdir functions/diag.diag_mdm
+        fi
+        if [ ! -L "$GADGET_DIR/g1/configs/c.1/diag.diag_mdm" ]; then
+            ln -s functions/diag.diag_mdm configs/c.1
+        fi
+    fi
+    if [ ! -z "$NMEA_BRIDGE" ]; then
+        # Enable NMEA bridge 
+        if [ ! -d "$GADGET_DIR/g1/functions/mdm_data.nmea" ]; then
+            mkdir functions/mdm_data.nmea
+            echo 1 > functions/mdm_data.nmea/in_ep
+            echo 1 > functions/mdm_data.nmea/out_ep
+            echo 1 > functions/mdm_data.nmea/int_ep
+        fi
+        if [ ! -L "$GADGET_DIR/g1/configs/c.1/mdm_data.nmea" ]; then
+            ln -s functions/mdm_data.nmea configs/c.1
+        fi
+    fi
+    if [ ! -z "$DUN_BRIDGE" ]; then
+        # Enable DUN bridging
+        if [ ! -d "$GADGET_DIR/g1/functions/mdm_data.serial" ]; then
+            mkdir functions/mdm_data.serial
+            echo 1 > functions/mdm_data.serial/in_ep
+            echo 1 > functions/mdm_data.serial/out_ep
+            echo 1 > functions/mdm_data.serial/int_ep
+        fi
+        if [ ! -L "$GADGET_DIR/g1/configs/c.1/mdm_data.serial" ]; then
+            ln -s functions/mdm_data.serial configs/c.1
+        fi
+    fi
+    if [ ! -z "$RMNET_BRIDGE" ]; then
+        # Enable RMNET bridging
+        if [ ! -d "$GADGET_DIR/g1/functions/mdm_data.rmnet" ]; then
+            mkdir functions/mdm_data.rmnet
+            echo 1 > functions/mdm_data.rmnet/in_ep
+            echo 1 > functions/mdm_data.rmnet/out_ep
+            echo 1 > functions/mdm_data.rmnet/int_ep
+        fi
+        if [ ! -L "$GADGET_DIR/g1/configs/c.1/mdm_data.rmnet" ]; then
+            ln -s functions/mdm_data.rmnet configs/c.1
+        fi
+    fi
+    if [ ! -z "$DIAG" ]; then
+        # Enable EAP debug
+        if [ ! -d "$GADGET_DIR/g1/functions/diag.diag" ]; then
+            mkdir functions/diag.diag
+        fi
+        if [ ! -L "$GADGET_DIR/g1/configs/c.1/diag.diag" ]; then
+            ln -s functions/diag.diag configs/c.1
+        fi
+    fi
 fi
 
 # Enable gadget
