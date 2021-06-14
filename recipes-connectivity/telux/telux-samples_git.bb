@@ -11,6 +11,7 @@ SRC_URI          = "file://${@d.getVar('SRC_DIR', True).replace('${WORKSPACE}/',
 PACKAGE_ARCH    ?= "${MACHINE_ARCH}"
 SRC_DIR = "${WORKSPACE}/telux/public/"
 S = "${WORKDIR}/telux/public/samples"
+SRC_URI += "file://cv2x.conf"
 
 FILES_${PN} += "${systemd_unitdir}"
 
@@ -21,5 +22,15 @@ EXTRA_OECMAKE += "${@bb.utils.contains('MACHINE_FEATURES', 'wwan-plus-cv2x', '-D
 SYSTEMD_SERVICE_${PN} = "${@bb.utils.contains('MACHINE_FEATURES', 'pps', 'chrony-sock.service', '', d)}"
 
 SRCREV = "${AUTOREV}"
+
+do_install_append() {
+    if ${@bb.utils.contains('DISTRO_FEATURES', 'deprivileged-user', 'true', 'false', d)}; then
+        install -d ${D}${systemd_unitdir}/system/cv2x.service.d
+        install -m 0644 ${WORKDIR}/cv2x.conf -D ${D}${systemd_unitdir}/system/cv2x.service.d/cv2x.conf
+
+        install -d ${D}${systemd_unitdir}/system/cv2x-pad.service.d
+        install -m 0644 ${WORKDIR}/cv2x.conf -D ${D}${systemd_unitdir}/system/cv2x-pad.service.d/cv2x.conf
+    fi
+}
 
 DEPENDS += "telux telux-lib systemd"
