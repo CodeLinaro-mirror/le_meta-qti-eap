@@ -140,7 +140,10 @@ BBLAYERS_CONF="${WS}/sources/meta-qti-eap/conf/bblayers.conf.sample"
 # Dynamically generate our bblayers.conf since we effectively can't whitelist
 # BBLAYERS (by OE-Core class policy...Bitbake understands it...) to support
 # dynamic workspace layer functionality.
-python $scriptdir/get_bblayers.py ${WS}/sources \"meta*\" > ${BBLAYERS_CONF}
+python $scriptdir/get_bblayers.py ${WS}/sources \"meta-qti-eap-internal\" > ${BBLAYERS_CONF}
+echo "BBLAYERS += \"${WS}/sources/meta-qti-eap-prop\"" >> ${BBLAYERS_CONF}
+echo "BBLAYERS += \"${WS}/sources/meta-qti-eap\"" >> ${BBLAYERS_CONF}
+echo "BBLAYERS += \"${WS}/sources/meta-freescale\"" >> ${BBLAYERS_CONF}
 echo "BBLAYERS += \"${WS}/sources/meta-openembedded/meta-networking\"" >> ${BBLAYERS_CONF}
 echo "BBLAYERS += \"${WS}/sources/meta-openembedded/meta-oe\"" >> ${BBLAYERS_CONF}
 echo "BBLAYERS += \"${WS}/sources/meta-openembedded/meta-python\"" >> ${BBLAYERS_CONF}
