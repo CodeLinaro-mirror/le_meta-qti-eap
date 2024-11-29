@@ -1,5 +1,8 @@
 FILESEXTRAPATHS_prepend := "${THISDIR}/${PN}:"
 
+SRC_URI_remove = "git://github.com/systemd/systemd.git;protocol=git"
+SRC_URI_prepend = " git://git.codelinaro.org/clo/yocto-mirrors/github/systemd/systemd.git;protocol=https;branch=main "
+
 SRC_URI_append_sa2150p += "file://mask-failed-to-connect-to-journal-render-kvm-groups-and-srv-folder.patch"
 
 PACKAGECONFIG_append += "networkd resolved coredump"
