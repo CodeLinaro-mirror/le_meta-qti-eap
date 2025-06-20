@@ -17,6 +17,7 @@ FILES_${PN} += "${systemd_unitdir}"
 EXTRA_OECMAKE += "-DASN1C_PATH=${WORKDIR}/telux/public/asn1c"
 EXTRA_OECMAKE += "${@bb.utils.contains('DISTRO_FEATURES', 'systemd', '-DWITH_SYSTEMD:BOOL=ON', '', d)}"
 EXTRA_OECMAKE += "${@bb.utils.contains('MACHINE_FEATURES', 'cv2x', '-DMACHINE_HAS_CV2X_ONLY=ON', '', d)} "
+EXTRA_OECMAKE += "-DTELSDK_FEATURE_AUDIO=ON"
 
 #SRCREV = "${AUTOREV}"
 
