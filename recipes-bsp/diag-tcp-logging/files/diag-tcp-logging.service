@@ -1,0 +1,20 @@
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
+[Unit]
+Description=Diag TCP logging Service
+SourcePath=/usr/bin/diag-tcp-logging
+After=network.target network-online.target multi-user.target
+Requires=network.target network-online.target
+
+[Service]
+Type=simple
+Restart=on-failure
+RestartSec=3
+EnvironmentFile=/etc/diag-tcp-logging.conf
+ExecStartPre=/sbin/mount-copybind /systemrw/diag-tcp-logging.conf /etc/diag-tcp-logging.conf
+ExecStart=/usr/bin/diag-tcp-logging
+
+[Install]
+WantedBy=multi-user.target
+
