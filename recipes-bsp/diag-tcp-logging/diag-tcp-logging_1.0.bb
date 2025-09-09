@@ -1,7 +1,7 @@
 SUMMARY = "Logging service to capture diag logs over TCP IP"
 DESCRIPTION = "A Diag TCP server that receives diagnostic logs from MDM and stores them to disk."
 LICENSE = "BSD-3-Clause-Clear"
-LIC_FILES_CHKSUM = "file://${COREBASE}/meta-qti-auto/files/common-licenses/\
+LIC_FILES_CHKSUM = "file://${COREBASE}/meta-qti-eap/files/common-licenses/\
 BSD-3-Clause-Clear;md5=63ab22bf9dd477e3a87ce5ed7724bbe5"
 
 inherit pkgconfig qprebuilt cmake
