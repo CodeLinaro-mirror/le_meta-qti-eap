@@ -9,12 +9,12 @@ inherit packagegroup
 # Open source packages
 
 ##### Data component #####
-RDEPENDS_${PN} += "data-oss"
+#RDEPENDS_${PN} += "data-oss"
 ##### Location component #####
 #RDEPENDS_${PN} += "gps-utils"
 ##### TelSDK component #####
-RDEPENDS_${PN} += "telux"
-RDEPENDS_${PN} += "telux-lib"
+#RDEPENDS_${PN} += "telux"
+#RDEPENDS_${PN} += "telux-lib"
 #RDEPENDS_${PN} += "telux-samples"
 ##### Misc packages #####
 RDEPENDS_${PN} += "telematics-conf"
