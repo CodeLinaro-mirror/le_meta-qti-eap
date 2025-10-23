@@ -8,8 +8,8 @@ LICENSE = "Apache-2.0 & BSD-3-Clause-Clear"
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/files/common-licenses/\
 Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 
-LIC_FILES_CHKSUM += "file://${COREBASE}/meta-qti-bsp/files/common-licenses/\
-BSD-3-Clause-Clear;md5=48b43ba58d0f8e9ef3704313a46b7a43"
+LIC_FILES_CHKSUM += "file://${QTI_BSD_LICENSE_DIR}/\
+BSD-3-Clause-Clear;md5=63ab22bf9dd477e3a87ce5ed7724bbe5"
 
 FILESPATH        =+ "${WORKSPACE}:"
 SRC_URI          = "file://${@d.getVar('SRC_DIR', True).replace('${WORKSPACE}/', '')}"
